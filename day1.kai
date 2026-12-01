@@ -1,0 +1,40 @@
+import stream
+import os.args
+import collections.map
+
+fn freqs(file_name: String) : Map[Int, Int] / File + ReadFault =
+  stream.read_lines(file_name)
+    | string.trim
+    | string.to_int
+    |> stream.foldl(map.empty()) { m, n ->
+      match n {
+        Some(k) -> map.update(m, k, 1, c => c + 1)
+        None -> m
+      }
+    }
+
+fn top(m: Map[Int, Int], n: Int) : [(Int, Int)] =
+  map.to_pairs(m)
+    |> list.sort_by((a, b) => cmp(b.snd, a.snd))
+    |> list.take(n)
+
+fn bottom(m: Map[Int, Int], n: Int) : [(Int, Int)] =
+  map.to_pairs(m)
+    |> list.sort_by((a, b) => cmp(a.snd, b.snd))
+    |> list.take(n)
+
+fn process(file_name: String) : (Int,Int) / Stdout + File + ReadFault {
+  let f = freqs(file_name)
+  let p1 = f|> top(3) |> list.map_product(p => p.fst)
+  let p2 = f |> bottom(3) |> list.map_product(p => p.fst)
+  (p1, p2)
+ } 
+
+fn main() : Unit / Stdout + Env + File {
+  handle {
+    args() | process |! print("part 1: #{.fst}, part 2: #{.snd}")
+  } with ReadFault {
+    bad_chunk(_m, resume) -> resume(())
+    open_fault(m, _r) -> Stdout.print("no pudo abrir: #{m}")
+  }
+}
