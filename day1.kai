@@ -1,12 +1,12 @@
-import stream
+import fs.file
 import os.args
 import collections.map
 
-fn freqs(file_name: String) : Map[Int, Int] / File + ReadFault =
-  stream.read_lines(file_name)
+fn freqs(text: String) : Map[Int, Int] =
+  string.lines(text)
     | string.trim
     | string.to_int
-    |> stream.foldl(map.empty()) { m, n ->
+    |> list.foldl(map.empty()) { m, n ->
       match n {
         Some(k) -> map.update(m, k, 1, c => c + 1)
         None -> m
@@ -23,18 +23,21 @@ fn bottom(m: Map[Int, Int], n: Int) : [(Int, Int)] =
     |> list.sort_by((a, b) => cmp(a.snd, b.snd))
     |> list.take(n)
 
-fn process(file_name: String) : (Int,Int) / Stdout + File + ReadFault {
-  let f = freqs(file_name)
-  let p1 = f|> top(3) |> list.map_product(p => p.fst)
-  let p2 = f |> bottom(3) |> list.map_product(p => p.fst)
-  (p1, p2)
- } 
-
-fn main() : Unit / Stdout + Env + File {
-  handle {
-    args() | process |! print("part 1: #{.fst}, part 2: #{.snd}")
-  } with ReadFault {
-    bad_chunk(_m, resume) -> resume(())
-    open_fault(m, _r) -> Stdout.print("no pudo abrir: #{m}")
-  }
+fn solve(text: String) : (Int, Int) {
+  let f = freqs(text)
+  let r1 = f |> top(3) |> list.map_product(p => p.fst)
+  let r2 = f |> bottom(3) |> list.map_product(p => p.fst)
+  (r1, r2)
 }
+
+fn report(file_name: String) : Unit / Stdout + File =
+  match file.read(file_name) {
+    Ok(text) -> print("#{solve(text)}")
+    Err(e) -> print("no pudo abrir: #{e}")
+  }
+
+fn main() : Unit / Stdout + Env + File =
+  match args() {
+    [] -> print("uso: day1 <archivo>...")
+    files -> files |! report
+  }
