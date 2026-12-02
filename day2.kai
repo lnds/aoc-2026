@@ -1,0 +1,94 @@
+import fs.file
+
+# roygbvroygbv
+fn distance(a: Int, b: Int) : Int {
+  (a - b + 5) % 6 + 1
+}
+
+fn color(c: Char) : Int {
+  match c {
+    'r' -> 0
+    'o' -> 1
+    'y' -> 2
+    'g' -> 3
+    'b' -> 4
+    'v' -> 5
+    c -> {
+      print("invalid char #{c}")
+      panic("failure")
+    }
+  }
+}
+
+fn run(program: [Int], state: Int, acum: Int) : Int {
+  match program {
+    [] -> acum
+    [a, ...t] -> 
+      run(t, a, acum + distance(a, state))
+  }
+}
+
+fn solve(text: String) : Int {
+  let program = string.trim(text) |> string.chars | color
+  run(program, 0, 0)
+}
+
+# Maximum movement: equal colors together (6 per repeat), red first
+# (6 from the initial state), then the wheel backwards (5 per adjacent step).
+fn maximize(program: [Int]) : [Int] =
+  program |> list.sort_by((a, b) => cmp((6 - a) % 6, (6 - b) % 6))
+
+fn solve2(text: String) : Int {
+    let program = string.trim(text) |> string.chars | color 
+    maximize(program) |> run(0,0)
+  }
+
+fn report(file_name: String) : Unit / Stdout + File =
+  match file.read(file_name) {
+    Ok(text) -> print("part1: #{solve(text)}  part2: #{solve2(text)}")
+    Err(e) -> print("no pudo abrir: #{e}")
+  }
+
+fn main() : Unit / Stdout + Env + File =
+  match args() {
+    [] -> print("uso: day2 <archivo>...")
+    files -> files |! report
+  }
+
+fn solve_file(file_name: String) : Option[(Int, Int)] / Stdout + File =
+  match file.read(file_name) {
+    Ok(text) -> Some((solve(text), solve2(text)))
+    Err(_) -> None
+  }
+
+test "day2a: obbvb" {
+  assert solve_file("tests/day2a.txt") == Some((16, 25))
+}
+
+test "day2b: roygbv" {
+  assert solve_file("tests/day2b.txt") == Some((11, 31))
+}
+
+test "day2c: vbgyor" {
+  assert solve_file("tests/day2c.txt") == Some((30, 31))
+}
+
+test "day2d: vvvvvv" {
+  assert solve_file("tests/day2d.txt") == Some((35, 35))
+}
+
+test "day2e: rybryb" {
+  assert solve_file("tests/day2e.txt") == Some((16, 32))
+}
+
+test "day2f: vrvbvg" {
+  assert solve_file("tests/day2f.txt") == Some((21, 33))
+}
+
+test "day2g: groovyyoyo" {
+  assert solve_file("tests/day2g.txt") == Some((37, 55))
+}
+
+test "day2h: roygbvroygbvroygbv" {
+  assert solve_file("tests/day2h.txt") == Some((23, 103))
+}
